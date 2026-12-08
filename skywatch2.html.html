@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skywatch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Skywatch">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{--acc:#8fd8ff;--hi:#ffd166;--dim:#c3d3ee;--card:#0a142a88;--ring:#ffffff40;--bg:#070b16;--fnt:-apple-system,"SF Pro Display",system-ui,sans-serif;--tr:none;--rad:16px;--fw:700}
+body[data-theme=edit]{--acc:#ffcc00;--hi:#ff5a36;--dim:#a8a8a8;--card:#1c1c1c;--ring:#ffffff30;--bg:#0e0e0e;--fnt:"HelveticaNeue-CondensedBold","Arial Narrow",Impact,sans-serif;--tr:uppercase;--rad:2px;--fw:900}
+html,body{height:100%;overflow:hidden;font-family:var(--fnt);color:#fff;background:var(--bg);-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:flex;flex-direction:column;text-shadow:0 1px 6px #0005}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;font-size:15px;color:var(--dim)}
+header b{color:#fff;font-size:17px;letter-spacing:.06em}
+#status{margin-left:auto}
+button,select,input,textarea{font-family:inherit}
+#gear{background:var(--card);border:1px solid var(--ring);color:#fff;border-radius:10px;padding:8px 14px;font-size:15px}
+nav{display:flex;gap:8px;padding:0 20px 8px;overflow-x:auto}
+nav button{flex:0 0 auto;background:var(--card);border:1px solid var(--ring);color:var(--dim);border-radius:999px;padding:8px 16px;font-size:15px;text-transform:var(--tr)}
+body[data-theme=edit] nav button{border-radius:2px}
+nav button.on{background:var(--acc);color:#04121f;border-color:var(--acc);font-weight:700;text-shadow:none}
+main{flex:1;position:relative;min-height:0}
+.view{position:absolute;inset:0;display:none;padding:8px 20px 20px}
+.view.on{display:flex}
+#closest{flex-direction:column;justify-content:center;max-width:920px;margin:0 auto;width:100%}
+.air{font-size:20px;color:var(--acc);letter-spacing:.08em;text-transform:uppercase}
+.call{font-size:clamp(56px,11vw,120px);font-weight:var(--fw);line-height:1;margin:6px 0 10px;text-transform:var(--tr)}
+.route{display:flex;align-items:center;gap:20px;font-size:clamp(34px,6vw,64px);font-weight:600}
+.route small{display:block;font-size:17px;font-weight:400;color:var(--dim)}
+.bar{flex:1;height:4px;background:var(--ring);border-radius:2px;position:relative;min-width:60px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:2px}
+.bar u{position:absolute;top:-8px;width:20px;height:20px;margin-left:-10px;background:var(--acc);border-radius:50%;box-shadow:0 0 12px var(--acc)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-top:32px}
+.stat{background:var(--card);border:1px solid var(--ring);border-radius:var(--rad);padding:16px 18px;backdrop-filter:blur(8px)}
+.stat span{display:block;font-size:14px;color:var(--dim);margin-bottom:4px;text-transform:var(--tr)}
+.stat b{font-size:28px;font-weight:600}
+.look{margin-top:18px;font-size:20px;color:var(--dim)}
+#cvv{padding:0}
+canvas{width:100%;height:100%;display:block}
+#board,#statv{flex-direction:column;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:clamp(17px,2.4vw,24px);font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:14px;text-transform:uppercase;letter-spacing:.1em;padding:8px 10px;border-bottom:1px solid var(--ring)}
+td{padding:13px 10px;border-bottom:1px solid var(--ring);white-space:nowrap}
+td:first-child{font-weight:700;color:var(--acc)}
+.empty{margin:auto;text-align:center;color:var(--dim);font-size:22px;line-height:1.5}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:14px}
+.hrs{display:flex;align-items:flex-end;gap:3px;height:120px;margin-top:10px}
+.hrs i{flex:1;background:var(--acc);min-height:2px;border-radius:2px 2px 0 0}
+.row{display:flex;justify-content:space-between;padding:6px 0;font-size:19px;border-bottom:1px solid var(--ring)}
+#set,#alert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9}
+#set{background:#000b}
+#set.on,#alert.on{display:flex}
+#set>div{background:#101a30;border:1px solid var(--ring);border-radius:20px;padding:24px;width:min(460px,94vw);max-height:92vh;overflow:auto;display:grid;gap:12px;font-family:-apple-system,system-ui,sans-serif}
+#set label{display:grid;gap:5px;font-size:14px;color:#8da2c8}
+#set label.ck{display:flex;gap:10px;align-items:center;font-size:16px;color:#fff}
+#set input,#set button,#set select,#set textarea{font-size:17px;padding:11px;border-radius:12px;border:1px solid #ffffff22;background:#0a1224;color:#fff}
+#set input[type=checkbox]{width:22px;height:22px;padding:0}
+#set button.p{background:#5cc8ff;color:#04121f;font-weight:600;border:0}
+#set p{font-size:13px;color:#8da2c8;line-height:1.4}
+#alert{background:#d62839;flex-direction:column;text-align:center;padding:30px;gap:8px}
+#alert.mil{background:#2f7d4f}#alert.watch{background:#b8860b}#alert.low{background:#c8601a}
+#alert h2{font-size:clamp(22px,4vw,36px);letter-spacing:.14em;text-transform:uppercase}
+#alert h1{font-size:clamp(70px,16vw,170px);line-height:1}
+#alert p{font-size:clamp(20px,3vw,30px)}
+</style>
+</head>
+<body data-theme="cin">
+<header><b>SKYWATCH</b><span id="where"></span><span id="status">Starting…</span><button id="gear">Settings</button></header>
+<nav id="nav"></nav>
+<main>
+ <section class="view on" id="closest"></section>
+ <section class="view" id="cvv"><canvas id="cv"></canvas></section>
+ <section class="view" id="board"></section>
+ <section class="view" id="statv"></section>
+</main>
+<div id="alert"></div>
+<div id="set"><div>
+ <label>Latitude<input id="lat" inputmode="decimal"></label>
+ <label>Longitude<input id="lon" inputmode="decimal"></label>
+ <button id="geo">Use my location</button>
+ <label>Range<select id="rad"><option>25</option><option>40</option><option>60</option><option>100</option></select></label>
+ <label>Theme<select id="theme"><option value="cin">Cinematic Sky</option><option value="edit">Bold Editorial</option></select></label>
+ <label>Screens<select id="mode"><option value="tap">Stay put (tap to change)</option><option value="cycle">Cycle every 10 seconds</option></select></label>
+ <label class="ck"><input type="checkbox" id="a-emg">Emergency squawks</label>
+ <label class="ck"><input type="checkbox" id="a-mil">Military aircraft</label>
+ <label class="ck"><input type="checkbox" id="a-watch">Watchlist</label>
+ <label class="ck"><input type="checkbox" id="a-low">Low passes</label>
+ <label>Watchlist (callsigns, tails, hex codes or types, separated by commas)<textarea id="watch" rows="2"></textarea></label>
+ <button id="test">Test an alert</button>
+ <button class="p" id="save">Save</button>
+ <p>Live flights from adsb.lol and airplanes.live, routes from adsbdb. In Safari tap Share, then Add to Home Screen, to run full-screen.</p>
+</div></div>
+<script>
+(()=>{
+const $=i=>document.getElementById(i),RD=Math.PI/180;
+const V=[['closest','Closest'],['radar','Radar'],['map','Map'],['board','Board'],['sky','Sky'],['stats','Stats']];
+let cfg={lat:38.9,lon:-77.04,rad:40,theme:'cin',mode:'tap',al:{emg:1,mil:1,watch:1,low:1},watch:''},fresh=true;
+try{const s=JSON.parse(localStorage.getItem('skywatch'));if(s){cfg=Object.assign(cfg,s);fresh=false}}catch(e){}
+let ac=[],t0=Date.now(),demo=false,view='closest',routes={},pend={},trails={},seenA={},C={},st=null,counted={};
+const save=()=>{try{localStorage.setItem('skywatch',JSON.stringify(cfg))}catch(e){}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const dist=(a,b,c,d)=>{const x=(c-a)*RD,y=(d-b)*RD*Math.cos((a+c)/2*RD);return Math.hypot(x,y)*3440.065};
+const brg=(a,b,c,d)=>{const y=Math.sin((d-b)*RD)*Math.cos(c*RD),x=Math.cos(a*RD)*Math.sin(c*RD)-Math.sin(a*RD)*Math.cos(c*RD)*Math.cos((d-b)*RD);return(Math.atan2(y,x)/RD+360)%360};
+const cmp=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+const elev=a=>Math.atan2(a.alt/6076.12,Math.max(a.dst,.05))/RD;
+
+function live(){const dt=(Date.now()-t0)/1000;return ac.map(a=>{const d=a.gs*dt/3600/60,t=a.trk*RD,lat=a.lat+d*Math.cos(t),lon=a.lon+d*Math.sin(t)/Math.cos(a.lat*RD);return Object.assign({},a,{lat,lon,dst:dist(cfg.lat,cfg.lon,lat,lon),dir:brg(cfg.lat,cfg.lon,lat,lon)})}).sort((a,b)=>a.dst-b.dst)}
+
+/* ---- data ---- */
+const parse=j=>(j.ac||j.aircraft||[]).filter(x=>typeof x.lat=='number'&&typeof x.lon=='number').map(x=>({id:x.hex,hex:x.hex,reg:x.r||'',call:(x.flight||'').trim()||x.r||x.hex,type:x.t||'',alt:typeof x.alt_baro=='number'?x.alt_baro:0,gs:x.gs||0,trk:x.track||0,lat:x.lat,lon:x.lon,sq:x.squawk||'',mil:!!((x.dbFlags||0)&1)}));
+const getj=u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);return fetch(u,{signal:c.signal}).then(r=>{clearTimeout(t);if(!r.ok)throw 0;return r.json()})};
+function poll(){
+ const q=`${cfg.lat}/${cfg.lon}/${cfg.rad}`;
+ getj('https://api.adsb.lol/v2/point/'+q).catch(()=>getj('https://api.airplanes.live/v2/point/'+q))
+ .then(j=>{ac=parse(j);t0=Date.now();demo=false;after()}).catch(()=>{if(!demo)demoData();after()});
+}
+function demoData(){demo=true;t0=Date.now();const n=['UAL53','DAL882','AAL1204','SWA311','JBU476','FDX902','RPA3300'],t=['B789','A321','B738','B737','A320','B763','E175'],al=[34000,36000,28000,18000,12000,38000,9000];
+ ac=n.map((c,i)=>{const b=(i*51+20)*RD,d=(5+i*4.5)/60;return{id:'d'+i,hex:'d'+i,reg:'',call:c,type:t[i],alt:al[i],gs:300+i*30,trk:(i*73)%360,lat:cfg.lat+d*Math.cos(b),lon:cfg.lon+d*Math.sin(b)/Math.cos(cfg.lat*RD),sq:'',mil:false}})}
+function after(){
+ const l=live(),now=Date.now(),ids={};
+ l.forEach(a=>{ids[a.id]=1;const t=trails[a.id]=trails[a.id]||[];t.push([a.lat,a.lon]);if(t.length>40)t.shift()});
+ Object.keys(trails).forEach(k=>{if(!ids[k])delete trails[k]});
+ if(!demo)tally(l);
+ alerts(l);
+}
+function route(call){
+ if(!call||demo)return null;if(routes[call]!==undefined)return routes[call];if(pend[call])return null;pend[call]=1;
+ getj('https://api.adsbdb.com/v0/callsign/'+encodeURIComponent(call)).then(j=>{const f=j.response&&j.response.flightroute;routes[call]=f?{air:f.airline&&f.airline.name,o:f.origin,d:f.destination}:false}).catch(()=>{routes[call]=false});
+ return null}
+
+/* ---- stats ---- */
+function tally(l){
+ const day=new Date().toISOString().slice(0,10);
+ if(!st){try{st=JSON.parse(localStorage.getItem('skywatch-stats'))}catch(e){}}
+ if(!st||st.day!==day)st={day,h:Array(24).fill(0),air:{},typ:{},n:0,ids:{}};
+ let ch=0;
+ l.forEach(a=>{if(st.ids[a.id]||a.dst>cfg.rad)return;st.ids[a.id]=1;ch=1;st.n++;st.h[new Date().getHours()]++;
+  const p=/^[A-Z]{3}\d/.test(a.call)?a.call.slice(0,3):'Other';st.air[p]=(st.air[p]||0)+1;if(a.type)st.typ[a.type]=(st.typ[a.type]||0)+1});
+ if(ch)try{localStorage.setItem('skywatch-stats',JSON.stringify(st))}catch(e){}
+}
+const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n);
+function drawStats(){
+ if(!st||st.day!==new Date().toISOString().slice(0,10)){$('statv').innerHTML='<div class="empty">The logbook starts filling as flights pass.</div>';return}
+ const m=Math.max(1,...st.h),rows=o=>top(o,5).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><b>${v}</b></div>`).join('')||'<div class="row">None yet</div>';
+ $('statv').innerHTML=`<div class="stat"><span>Flights today</span><b style="font-size:54px">${st.n}</b><div class="hrs">${st.h.map(v=>`<i style="height:${v/m*100}%"></i>`).join('')}</div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--dim);margin-top:4px"><span>12 am</span><span>12 pm</span><span>11 pm</span></div></div><div class="cols"><div class="stat"><span>Top airlines (callsign)</span>${rows(st.air)}</div><div class="stat"><span>Aircraft types</span>${rows(st.typ)}</div></div>`}
+
+/* ---- alerts ---- */
+function alerts(l){
+ const now=Date.now(),wl=cfg.watch.toUpperCase().split(/[\s,]+/).filter(Boolean);
+ for(const a of l){let k=null,why='';const U=s=>(s||'').toUpperCase();
+  if(cfg.al.emg&&['7500','7600','7700'].includes(a.sq)){k='emg';why={7500:'Hijack code 7500',7600:'Radio failure 7600',7700:'General emergency 7700'}[a.sq]}
+  else if(cfg.al.watch&&wl.some(w=>[U(a.call),U(a.hex),U(a.reg),U(a.type)].includes(w))){k='watch';why='On your watchlist'}
+  else if(cfg.al.mil&&a.mil){k='mil';why='Military aircraft'}
+  else if(cfg.al.low&&a.alt>0&&a.alt<3000&&a.gs>120&&a.dst<3){k='low';why='Low pass'}
+  if(k&&(!seenA[a.id+k]||now-seenA[a.id+k]>6e5)){seenA[a.id+k]=now;showAlert(a,k,why);break}}
+}
+let alT;
+function showAlert(a,k,why){
+ const el=$('alert');el.className='on '+k;
+ el.innerHTML=`<h2>${k==='emg'?'Emergency':k==='mil'?'Military':k==='watch'?'Watchlist':'Low pass'}</h2><h1>${esc(a.call)}</h1><p>${esc(why)}</p><p>${esc(a.type)} · ${fmt(a.alt)} ft · ${a.dst.toFixed(1)} nm ${cmp(a.dir)}</p><p style="opacity:.7;font-size:16px">Tap to dismiss</p>`;
+ clearTimeout(alT);alT=setTimeout(()=>el.className='',20000)}
+$('alert').onclick=()=>$('alert').className='';
+
+/* ---- astronomy ---- */
+let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+const stars=Array.from({length:170},()=>({ra:rnd()*360,dec:Math.asin(2*rnd()-1)/RD,m:rnd()}));
+function astro(){
+ const d=Date.now()/864e5+2440587.5-2451545,lst=(280.46061837+360.98564736629*d+cfg.lon)%360,eps=(23.439-4e-7*d)*RD;
+ const hor=(ra,dec)=>{const h=(lst-ra)*RD,la=cfg.lat*RD,de=dec*RD;return{alt:Math.asin(Math.sin(la)*Math.sin(de)+Math.cos(la)*Math.cos(de)*Math.cos(h))/RD,az:(Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(la)-Math.tan(de)*Math.cos(la))/RD+180)%360}};
+ const ecl=(l,b)=>({ra:Math.atan2(Math.sin(l)*Math.cos(eps)-Math.tan(b)*Math.sin(eps),Math.cos(l))/RD,dec:Math.asin(Math.sin(b)*Math.cos(eps)+Math.cos(b)*Math.sin(eps)*Math.sin(l))/RD});
+ const g=(357.528+.9856003*d)*RD,sl=(280.46+.9856474*d+1.915*Math.sin(g)+.02*Math.sin(2*g))*RD;
+ const M=(134.963+13.064993*d)*RD,F=(93.272+13.22935*d)*RD,ml=(218.316+13.176396*d+6.289*Math.sin(M))*RD,mb=5.128*Math.sin(F)*RD;
+ const se=ecl(sl,0),me=ecl(ml,mb);
+ return{sun:hor(se.ra,se.dec),moon:hor(me.ra,me.dec),el:((ml-sl)/RD%360+360)%360,hor}}
+const STOPS=[[-18,[4,7,15],[11,19,48]],[-6,[27,36,85],[192,88,122]],[0,[58,95,168],[242,166,90]],[10,[42,120,214],[159,208,255]],[40,[30,100,200],[140,200,250]]];
+function skyCols(alt){let a=STOPS[0],b=STOPS[STOPS.length-1];if(alt<=a[0])b=a;else if(alt>=b[0])a=b;else for(let i=0;i<STOPS.length-1;i++)if(alt>=STOPS[i][0]&&alt<=STOPS[i+1][0]){a=STOPS[i];b=STOPS[i+1];break}
+ const f=a===b?0:(alt-a[0])/(b[0]-a[0]),mix=(x,y)=>'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*f)).join(',')+')';return[mix(a[1],b[1]),mix(a[2],b[2])]}
+function paintBg(){const b=document.body;if(cfg.theme==='cin'){const c=skyCols(astro().sun.alt);b.style.background=`linear-gradient(${c[0]},${c[1]})`}else b.style.background=''}
+
+/* ---- screens ---- */
+function drawClosest(l){
+ const a=l[0],el=$('closest');
+ if(!a){el.innerHTML='<div class="empty">No aircraft in range right now.<br>Try a larger range in Settings.</div>';return}
+ const r=route(a.call)||(demo?{air:'Demo airline',o:{iata_code:'ZRH',municipality:'Zurich',latitude:47.46,longitude:8.55},d:{iata_code:'IAD',municipality:'Washington',latitude:38.94,longitude:-77.46}}:null);
+ let rt='';
+ if(r&&r.o&&r.d){let p=.5;if(r.o.latitude!=null&&r.d.latitude!=null){const x=dist(r.o.latitude,r.o.longitude,a.lat,a.lon),y=dist(a.lat,a.lon,r.d.latitude,r.d.longitude);p=x/Math.max(x+y,1)}
+  rt=`<div class="route"><div>${esc(r.o.iata_code)}<small>${esc(r.o.municipality||'')}</small></div><div class="bar"><i style="width:${p*100}%"></i><u style="left:${p*100}%"></u></div><div>${esc(r.d.iata_code)}<small>${esc(r.d.municipality||'')}</small></div></div>`}
+ el.innerHTML=`<div class="air">${esc((r&&r.air)||'Closest flight')}${a.type?' · '+esc(a.type):''}</div><div class="call">${esc(a.call)}</div>${rt}<div class="stats"><div class="stat"><span>Altitude</span><b>${fmt(a.alt)} ft</b></div><div class="stat"><span>Speed</span><b>${fmt(a.gs)} kt</b></div><div class="stat"><span>Distance</span><b>${a.dst.toFixed(1)} nm</b></div><div class="stat"><span>Heading</span><b>${fmt(a.trk)}°</b></div></div><div class="look">Look ${cmp(a.dir)}, about ${fmt(elev(a))}° above the horizon</div>`}
+function drawBoard(l){
+ const el=$('board');if(!l.length){el.innerHTML='<div class="empty">No aircraft in range right now.</div>';return}
+ let h='<table><tr><th>Flight</th><th>Type</th><th>To</th><th>Alt</th><th>Speed</th><th>Dist</th><th>Dir</th></tr>';
+ l.slice(0,14).forEach((a,i)=>{const r=i<8?route(a.call):routes[a.call];h+=`<tr><td>${esc(a.call)}</td><td>${esc(a.type)}</td><td>${esc(r&&r.d?r.d.iata_code+' '+(r.d.municipality||''):'')}</td><td>${fmt(a.alt)} ft</td><td>${fmt(a.gs)} kt</td><td>${a.dst.toFixed(1)} nm</td><td>${cmp(a.dir)}</td></tr>`});
+ el.innerHTML=h+'</table>'}
+
+const cv=$('cv'),cx=cv.getContext('2d');
+function plane(x,y,trk,col){cx.save();cx.translate(x,y);cx.rotate(trk*RD);cx.fillStyle=col;cx.beginPath();cx.moveTo(0,-9);cx.lineTo(6,7);cx.lineTo(0,3);cx.lineTo(-6,7);cx.closePath();cx.fill();cx.restore()}
+function label(a,x,y,col){cx.fillStyle=col;cx.textAlign='left';cx.font='600 14px -apple-system,sans-serif';cx.fillText(a.call,x+11,y-2);cx.fillStyle=C.dim;cx.font='12px -apple-system,sans-serif';cx.fillText(fmt(a.alt/100)+' · '+fmt(a.gs),x+11,y+12)}
+function drawCv(l){
+ const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+ const c={x:w/2,y:h/2},R=Math.min(w,h)/2-18,sc=R/cfg.rad;
+ cx.lineWidth=1;cx.strokeStyle=C.ring;cx.fillStyle=C.dim;cx.font='13px -apple-system,sans-serif';cx.textAlign='left';
+ if(view==='radar'){
+  for(let i=1;i<=3;i++){cx.beginPath();cx.arc(c.x,c.y,R*i/3,0,7);cx.stroke();cx.fillText(Math.round(cfg.rad*i/3)+' nm',c.x+4,c.y-R*i/3-4)}
+  cx.beginPath();cx.moveTo(c.x-R,c.y);cx.lineTo(c.x+R,c.y);cx.moveTo(c.x,c.y-R);cx.lineTo(c.x,c.y+R);cx.stroke();
+  cx.textAlign='center';cx.fillText('N',c.x,c.y-R-4);
+  if(cx.createConicGradient){const sw=(Date.now()/3000%1)*Math.PI*2-Math.PI/2,g=cx.createConicGradient(sw-1.2,c.x,c.y),e=1.2/(Math.PI*2);g.addColorStop(0,C.acc+'00');g.addColorStop(e,C.acc+'44');g.addColorStop(e+.001,C.acc+'00');cx.fillStyle=g;cx.beginPath();cx.arc(c.x,c.y,R,0,7);cx.fill()}
+  cx.fillStyle='#fff';cx.beginPath();cx.arc(c.x,c.y,4,0,7);cx.fill();
+  l.forEach((a,i)=>{if(a.dst>cfg.rad)return;const x=c.x+Math.sin(a.dir*RD)*a.dst*sc,y=c.y-Math.cos(a.dir*RD)*a.dst*sc,col=i?C.acc:C.hi;plane(x,y,a.trk,col);label(a,x,y,col)});
+ }else if(view==='map'){
+  const step=cfg.rad>=60?20:cfg.rad>=40?10:5;
+  for(let v=-cfg.rad;v<=cfg.rad;v+=step){cx.beginPath();cx.moveTo(c.x+v*sc,c.y-R);cx.lineTo(c.x+v*sc,c.y+R);cx.moveTo(c.x-R,c.y+v*sc);cx.lineTo(c.x+R,c.y+v*sc);cx.stroke()}
+  cx.fillStyle=C.dim;cx.textAlign='left';cx.fillText('Grid '+step+' nm · north up',c.x-R,c.y+R+14);
+  cx.fillStyle='#fff';cx.fillRect(c.x-5,c.y-5,10,10);
+  const P=(la,lo)=>[c.x+(lo-cfg.lon)*Math.cos(cfg.lat*RD)*60*sc,c.y-(la-cfg.lat)*60*sc];
+  l.forEach((a,i)=>{const col=i?C.acc:C.hi,t=(trails[a.id]||[]).concat([[a.lat,a.lon]]);
+   cx.lineWidth=2.5;for(let k=1;k<t.length;k++){const p=P(...t[k-1]),q=P(...t[k]);cx.strokeStyle=col;cx.globalAlpha=k/t.length*.8;cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(q[0],q[1]);cx.stroke()}
+   cx.globalAlpha=1;cx.lineWidth=1;const p=P(a.lat,a.lon);plane(p[0],p[1],a.trk,col);label(a,p[0],p[1],col)});
+ }else{
+  const A=astro(),X=(alt,az)=>{const r=(90-alt)/90*R;return[c.x-Math.sin(az*RD)*r,c.y-Math.cos(az*RD)*r]};
+  const sc2=skyCols(A.sun.alt),g=cx.createRadialGradient(c.x,c.y,0,c.x,c.y,R);g.addColorStop(0,sc2[0]);g.addColorStop(1,sc2[1]);
+  cx.fillStyle=g;cx.beginPath();cx.arc(c.x,c.y,R,0,7);cx.fill();cx.strokeStyle=C.ring;cx.stroke();
+  cx.beginPath();cx.arc(c.x,c.y,R/3,0,7);cx.arc(c.x,c.y,R*2/3,0,7);cx.stroke();
+  const night=Math.max(0,Math.min(1,(-A.sun.alt-2)/10));
+  if(night>0){cx.fillStyle='#fff';stars.forEach(t=>{const p=A.hor(t.ra,t.dec);if(p.alt<2)return;const q=X(p.alt,p.az);cx.globalAlpha=night*(.35+.65*t.m);cx.beginPath();cx.arc(q[0],q[1],.8+t.m*1.4,0,7);cx.fill()});cx.globalAlpha=1}
+  cx.fillStyle=C.dim;cx.font='600 15px -apple-system,sans-serif';cx.textAlign='center';
+  cx.fillText('N',c.x,c.y-R-4);cx.fillText('S',c.x,c.y+R+16);cx.fillText('E',c.x-R-12,c.y+5);cx.fillText('W',c.x+R+12,c.y+5);
+  if(A.sun.alt>-3){const q=X(Math.max(A.sun.alt,0),A.sun.az);cx.fillStyle='#ffe08a';cx.shadowColor='#ffcf4d';cx.shadowBlur=24;cx.beginPath();cx.arc(q[0],q[1],13,0,7);cx.fill();cx.shadowBlur=0}
+  if(A.moon.alt>-2){const q=X(Math.max(A.moon.alt,0),A.moon.az),r=11,k=Math.cos(A.el*RD),sd=A.el<180?1:-1;
+   cx.fillStyle='#2b3452';cx.beginPath();cx.arc(q[0],q[1],r,0,7);cx.fill();cx.fillStyle='#f1f0e6';cx.beginPath();cx.arc(q[0],q[1],r,-Math.PI/2,Math.PI/2,sd<0);cx.fill();
+   cx.fillStyle=k>0?'#2b3452':'#f1f0e6';cx.beginPath();cx.ellipse(q[0],q[1],r*Math.abs(k),r,0,0,7);cx.fill()}
+  l.forEach((a,i)=>{const e=elev(a);if(e<0)return;const q=X(e,a.dir),col=i?'#fff':C.hi;plane(q[0],q[1],a.trk-a.dir*0,col);label(a,q[0],q[1],col)});
+  cx.fillStyle=C.dim;cx.font='13px -apple-system,sans-serif';cx.textAlign='left';
+  cx.fillText(`Sun ${fmt(A.sun.alt)}° · Moon ${Math.round((1-Math.cos(A.el*RD))/2*100)}% lit`,c.x-R,c.y+R+34);
+ }
+}
+
+/* ---- navigation ---- */
+const map={closest:'closest',radar:'cvv',map:'cvv',sky:'cvv',board:'board',stats:'statv'};
+function show(v){view=v;lastSlow=0;['closest','cvv','board','statv'].forEach(i=>$(i).classList.toggle('on',i===map[v]));[...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+$('nav').innerHTML=V.map(x=>`<button data-v="${x[0]}">${x[1]}</button>`).join('');
+$('nav').onclick=e=>{if(e.target.dataset.v)show(e.target.dataset.v)};
+const next=()=>show(V[(V.findIndex(x=>x[0]===view)+1)%V.length][0]);
+['closest','cvv','board','statv'].forEach(i=>$(i).addEventListener('click',next));
+setInterval(()=>{if(cfg.mode==='cycle'&&!$('set').classList.contains('on')&&!$('alert').classList.contains('on'))next()},10000);
+
+let lastSlow=0,lastBg=0;
+function readTheme(){document.body.dataset.theme=cfg.theme;const s=getComputedStyle(document.body);C={acc:s.getPropertyValue('--acc').trim(),hi:s.getPropertyValue('--hi').trim(),dim:s.getPropertyValue('--dim').trim(),ring:s.getPropertyValue('--ring').trim()};paintBg()}
+function frame(){
+ const now=Date.now(),l=live();
+ if(map[view]==='cvv')drawCv(l);
+ if(now-lastSlow>1000){lastSlow=now;if(view==='closest')drawClosest(l);if(view==='board')drawBoard(l);if(view==='stats')drawStats();
+  $('status').textContent=(demo?'Demo data · ':'Live · ')+l.length+' aircraft · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  $('where').textContent=cfg.lat.toFixed(2)+', '+cfg.lon.toFixed(2)+' · '+cfg.rad+' nm'}
+ if(now-lastBg>30000){lastBg=now;paintBg()}
+ requestAnimationFrame(frame)}
+
+/* ---- settings ---- */
+$('gear').onclick=()=>{$('lat').value=cfg.lat;$('lon').value=cfg.lon;$('rad').value=cfg.rad;$('theme').value=cfg.theme;$('mode').value=cfg.mode;$('watch').value=cfg.watch;['emg','mil','watch','low'].forEach(k=>$('a-'+k).checked=!!cfg.al[k]);$('set').classList.add('on')};
+$('geo').onclick=()=>{const b=$('geo');b.textContent='Locating…';navigator.geolocation.getCurrentPosition(p=>{$('lat').value=p.coords.latitude.toFixed(4);$('lon').value=p.coords.longitude.toFixed(4);b.textContent='Use my location'},()=>{b.textContent='Location unavailable, type it in'},{timeout:10000})};
+$('test').onclick=()=>{$('set').classList.remove('on');const l=live(),a=l[0]||{call:'TEST1',type:'B738',alt:5000,dst:2,dir:90};showAlert(a,'emg','Test alert (squawk 7700)')};
+$('save').onclick=()=>{const la=parseFloat($('lat').value),lo=parseFloat($('lon').value);if(isNaN(la)||isNaN(lo)||Math.abs(la)>90||Math.abs(lo)>180)return;
+ cfg=Object.assign(cfg,{lat:la,lon:lo,rad:+$('rad').value,theme:$('theme').value,mode:$('mode').value,watch:$('watch').value,al:{emg:+$('a-emg').checked,mil:+$('a-mil').checked,watch:+$('a-watch').checked,low:+$('a-low').checked}});
+ save();readTheme();$('set').classList.remove('on');demo=false;ac=[];trails={};poll()};
+$('set').onclick=e=>{if(e.target===$('set'))$('set').classList.remove('on')};
+
+try{if(navigator.wakeLock){const wl=()=>navigator.wakeLock.request('screen').catch(()=>{});wl();document.addEventListener('visibilitychange',()=>{if(!document.hidden)wl()})}}catch(e){}
+readTheme();
+if(fresh&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{cfg.lat=+p.coords.latitude.toFixed(4);cfg.lon=+p.coords.longitude.toFixed(4);save();ac=[];poll()},()=>{},{timeout:8000});
+poll();setInterval(poll,6000);requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
